@@ -1,0 +1,5 @@
+const key='bcs-0151-'+self.registration.scope;
+const files=['./','index.html','styles.css','app.js','app.js?v=0151','engine/worker.js','engine/worker.js?v=0151','manifest.webmanifest','icon-192.png','icon-512.png'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(key).then(c=>c.addAll(files.map(f=>new Request(new URL(f,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('bcs-')&&k.endsWith('-'+self.registration.scope)&&k!==key).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||!u.href.startsWith(self.registration.scope))return;const known=files.some(f=>new URL(f,self.registration.scope).href===u.href);if(!known&&e.request.mode!=='navigate')return;e.respondWith(caches.open(key).then(async c=>{if(e.request.mode==='navigate')return (await c.match(new URL('index.html',self.registration.scope).href))||fetch(e.request);return (await c.match(e.request))||fetch(e.request)}))});
