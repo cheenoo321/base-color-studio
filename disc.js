@@ -1,0 +1,19 @@
+(()=>{
+const dialog=$('discPicker'), cv=$('colorDisc'), c=cv.getContext('2d'), N=320,R=160,outer=151,inner=124,disc=113;let target=null,hue=0,sat=0,val=0,drag=null,cacheHue=-1;const bitmap=document.createElement('canvas');bitmap.width=bitmap.height=N;const bc=bitmap.getContext('2d');
+function hsv(h,s,v){const f=n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1))))};return [f(5),f(3),f(1)]}
+function hex(h,s,v){return '#'+hsv(h,s,v).map(x=>x.toString(16).padStart(2,'0')).join('')}
+function parse(x){const a=[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)/255),[r,g,b]=a,m=Math.max(...a),d=m-Math.min(...a);return [d?((m===r?(g-b)/d:m===g?2+(b-r)/d:4+(r-g)/d)*60+360)%360:hue,m?d/m:0,m]}
+// A circular HSV field: vertical position is value; horizontal position across each chord is saturation.
+function field(x,y){const yy=Math.max(-disc,Math.min(disc,y)),half=Math.sqrt(Math.max(0,disc*disc-yy*yy));return [half?Math.max(0,Math.min(1,(x/half+1)/2)):0,(1-yy/disc)/2]}
+function rebuild(){const im=bc.createImageData(N,N),a=im.data;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=x-R,dy=y-R,r=Math.hypot(dx,dy);let rgb;if(r>=inner&&r<=outer)rgb=hsv((Math.atan2(dy,dx)*180/Math.PI+360)%360,1,1);else if(r<=disc){const [s,v]=field(dx,dy);rgb=hsv(hue,s,v)}else continue;const i=(y*N+x)*4;a[i]=rgb[0];a[i+1]=rgb[1];a[i+2]=rgb[2];a[i+3]=255}bc.putImageData(im,0,0);cacheHue=hue}
+function marker(x,y,color){c.beginPath();c.arc(x,y,7,0,Math.PI*2);c.fillStyle=color;c.fill();c.lineWidth=4;c.strokeStyle='#222';c.stroke();c.lineWidth=2;c.strokeStyle='white';c.stroke()}
+function drawDisc(){if(cacheHue!==hue)rebuild();c.clearRect(0,0,N,N);c.drawImage(bitmap,0,0);const angle=hue*Math.PI/180,rr=(inner+outer)/2;marker(R+Math.cos(angle)*rr,R+Math.sin(angle)*rr,hex(hue,1,1));const y=(1-2*val)*disc,x=(2*sat-1)*Math.sqrt(Math.max(0,disc*disc-y*y));const col=hex(hue,sat,val);marker(R+x,R+y,col);$('discNew').style.background=col;$('discHex').value=col.toUpperCase()}
+function sync(){if(target){const col=hex(hue,sat,val);target.value=col;target.dispatchEvent(new Event('input',{bubbles:true}));}drawDisc()}
+function open(el){target=el;[hue,sat,val]=parse(el.value);$('discOld').style.background=el.value;drawDisc();dialog.showModal()}
+for(const id of ['color','gradientEnd','stopColor']){const el=$(id),b=document.createElement('button');b.type='button';b.className='colorProxy';b.setAttribute('aria-label',id==='color'?'Current color':id==='gradientEnd'?'Gradient end color':'Gradient start or selected stop color');el.after(b);el.style.display='none';b.onclick=()=>open(el);const update=()=>{b.style.background=el.value;b.disabled=el.disabled};const descriptor=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');Object.defineProperty(el,'value',{get(){return descriptor.get.call(this)},set(v){descriptor.set.call(this,v);update()}});new MutationObserver(update).observe(el,{attributes:true,attributeFilter:['disabled']});update();}
+function pointer(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*N/r.width-R,y=(e.clientY-r.top)*N/r.height-R;if(drag==='hue')hue=(Math.atan2(y,x)*180/Math.PI+360)%360;else [sat,val]=field(x,y);drawDisc()}
+cv.onpointerdown=e=>{e.preventDefault();const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*N/r.width-R,y=(e.clientY-r.top)*N/r.height-R;drag=Math.hypot(x,y)>inner-5?'hue':'field';cv.setPointerCapture(e.pointerId);pointer(e)};cv.onpointermove=e=>{if(drag)pointer(e)};cv.onpointerup=e=>{if(drag){pointer(e);drag=null}};cv.onpointercancel=()=>drag=null;
+$('discHex').onchange=()=>{const x=$('discHex').value;if(/^#[0-9a-f]{6}$/i.test(x)){[hue,sat,val]=parse(x);drawDisc()}};$('discDone').onclick=()=>{sync();dialog.close()};dialog.onclose=()=>{drag=null;target=null};
+// Preserve the existing gradient-handle double-click shortcut.
+canvas.ondblclick=()=>{if(tool==='gradient'&&currentGradient())open($('stopColor'))};
+})();
