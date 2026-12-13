@@ -1,3 +1,7 @@
+# Version 0.1.5.2
+
+Palette editing: tap Edit swatches, select a swatch, move Earlier/Later or explicitly Delete and confirm. Long press never deletes. Gradient stops: select a handle, then tap a saved swatch, use the native stop picker, enter HEX and Apply, or Use current color.
+
 # Version 0.1.5.1
 Recover narrow clear spaces before assigning colors beneath original ink; gap closing still separates initial regions. Existing saved maps require recalculation to benefit, which clears colors.
 
