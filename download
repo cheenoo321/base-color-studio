@@ -1,0 +1,5 @@
+private-tests/
+*.png
+*.PNG
+*.jpg
+*.jpeg
